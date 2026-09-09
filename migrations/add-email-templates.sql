@@ -117,32 +117,27 @@ IFEHL Team'
     'Default Approval Email',
     'Registration Approved - {{campaignTitle}}',
     '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
-  <div style="text-align: center; margin-bottom: 20px;"><img src="{{logoUrl}}" alt="IFEHL Logo" style="max-width: 150px; height: auto;" /></div>
-  <div style="background-color: #6633cc; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;"><h1 style="color: white; margin: 0; font-size: 24px;">Registration Approved - {{campaignTitle}}</h1></div>
+  <div style="background-color: #6633cc; padding: 30px 20px; border-radius: 8px 8px 0 0; text-align: center;">
+    <h1 style="color: white; margin: 0; font-size: 24px;">Registration Approved</h1>
+    <p style="color: white; opacity: 0.9; margin: 10px 0 0 0; font-size: 16px;">{{campaignTitle}}</p>
+  </div>
   <div style="background-color: #ffffff; padding: 30px; border-radius: 0 0 8px 8px; border: 1px solid #e1e1e1; border-top: none;">
     <p>Dear <strong>{{firstName}}</strong>,</p>
-    <p>We are pleased to inform you that your registration (ID: <strong style="color: #6633cc;">{{registrationId}}</strong>) for {{campaignTitle}} has been approved.</p>
-    <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-      <h2 style="font-size: 18px; color: #6633cc;">Event Details</h2>
+    <div style="background-color: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 20px; margin-bottom: 25px; text-align: center;">
+      <h2 style="color: #065f46; margin: 0 0 8px 0; font-size: 20px;">Your registration has been approved!</h2>
+      <p style="color: #047857; margin: 0; font-size: 14px;">Registration ID: <strong>{{registrationId}}</strong></p>
+    </div>
+    <p>We are pleased to inform you that your registration for {{campaignTitle}} has been approved. You are now officially a participant!</p>
+    <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
+      <h2 style="font-size: 18px; color: #6633cc; margin-top: 0;">Event Details</h2>
       <p><strong>Date:</strong> {{campaignDates}}</p>
       <p><strong>Venue:</strong> {{campaignVenue}}</p>
-      <p><strong>Registration Fee:</strong> {{registrationFee}}</p>
-    </div>
-    <div style="background-color: #fff3cd; border: 2px solid #ffc107; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-      <h2 style="font-size: 18px; color: #856404;">Payment Information</h2>
-      <p><strong>Bank:</strong> {{bankName}}<br /><strong>Account Number:</strong> {{accountNumber}}<br /><strong>Account Name:</strong> {{accountName}}</p>
-      <div style="background-color: #ffffff; border: 2px solid #dc3545; padding: 15px; border-radius: 6px; margin-top: 15px;">
-        <strong style="color: #dc3545;">IMPORTANT: Transfer Narration</strong>
-        <p>When making your transfer, please add <strong>{{campaignTitle}}</strong> to your transfer narration/description.</p>
-      </div>
-      <div style="background-color: #f8d7da; border: 2px solid #dc3545; padding: 15px; border-radius: 6px; margin-top: 15px; text-align: center;">
-        <strong style="color: #721c24;">PAYMENT DEADLINE: {{paymentDeadline}}</strong>
-      </div>
     </div>
     <p>We look forward to seeing you at the event. If you have any questions, please contact us at <strong>{{contactPhone}}</strong> or email <strong>{{contactEmail}}</strong>.</p>
-    <p>Send payment receipts to <strong>{{whatsappNumber}}</strong> on WhatsApp.</p>
-    <p>Join the WhatsApp group here: <a href="{{whatsappGroupLink}}">WhatsApp Group</a></p>
-    <p>Best regards,<br /><strong>IFEHL Team</strong></p>
+    <div style="text-align: center; margin-bottom: 25px;">
+      <a href="{{whatsappGroupLink}}" style="display: inline-block; background-color: #25D366; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 15px;">Join WhatsApp Group</a>
+    </div>
+    <p>Best regards,<br /><strong>IfEHL Team</strong></p>
   </div>
   <div style="text-align: center; margin: 20px 0; color: #666; font-size: 12px;">© {{currentYear}} IfEHL. All rights reserved.</div>
 </div>',
@@ -152,12 +147,10 @@ Your registration (ID: {{registrationId}}) for {{campaignTitle}} has been approv
 
 Date: {{campaignDates}}
 Venue: {{campaignVenue}}
-Fee: {{registrationFee}}
-Payment deadline: {{paymentDeadline}}
 
-Send payment receipts to {{whatsappNumber}} on WhatsApp.
+We look forward to seeing you at the event.
 
-IFEHL Team'
+IfEHL Team'
 ),
 (
     NULL,

@@ -244,7 +244,6 @@ export async function sendApprovalEmail(
     console.log('sendApprovalEmail - campaignData:', campaignData)
 
     const values = buildTemplateValues({ to, firstName, registrationId, campaignData })
-    const paymentDeadline = values.paymentDeadline
     const dbTemplate = await renderDatabaseTemplate('approval', values, campaignData?.id)
 
     const data = await resend.emails.send({
@@ -261,19 +260,11 @@ export async function sendApprovalEmail(
         campaignTitle: campaignData?.title,
         campaignDates: values.campaignDates,
         campaignVenue: campaignData?.location,
-        registrationFee: campaignData?.registration_fee,
-        accountName: campaignData?.payment_account_name,
-        accountNumber: campaignData?.payment_account_number,
-        bankName: campaignData?.payment_bank,
         contactPhone: campaignData?.contact_phone,
         contactEmail: campaignData?.contact_email,
-        whatsappNumber: campaignData?.whatsapp_number,
         whatsappGroupLink: campaignData?.whatsapp_group_link,
-        paymentDeadline,
-        paymentInstructions: campaignData?.payment_instructions,
         customMessage: campaignData?.approval_email_text,
         footerText: campaignData?.email_footer_text,
-        logoUrl: campaignData?.logo_image_url || campaignData?.banner_image_url,
         }),
       }),
     });
