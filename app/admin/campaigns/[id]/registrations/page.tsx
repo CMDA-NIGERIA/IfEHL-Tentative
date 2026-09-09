@@ -10,6 +10,7 @@ import {
   approveCampaignRegistration,
   updateCampaignPaymentStatus
 } from "@/app/campaigns/actions"
+import { sendReminderEmail } from "@/app/email-service"
 import type { Campaign, CampaignRegistration } from "@/app/campaigns/actions"
 
 type CampaignStats = {
@@ -72,6 +73,45 @@ export default function CampaignRegistrationsPage({ params }: { params: Promise<
     } catch (error) {
       console.error("Error updating payment:", error)
       alert("Failed to update payment status")
+    }
+  }
+
+  const handleSendReminder = async (reg: CampaignRegistration) => {
+    if (!campaign) return
+    try {
+      const result = await sendReminderEmail(
+        reg.email,
+        reg.first_name,
+        reg.id.toString(),
+        {
+          id: campaign.id,
+          title: campaign.title,
+          start_date: campaign.start_date,
+          end_date: campaign.end_date,
+          location: campaign.location,
+          registration_fee: campaign.registration_fee,
+          payment_account_name: campaign.payment_account_name,
+          payment_account_number: campaign.payment_account_number,
+          payment_bank: campaign.payment_bank,
+          contact_phone: campaign.contact_phone,
+          contact_email: campaign.contact_email,
+          whatsapp_number: campaign.whatsapp_number,
+          whatsapp_group_link: campaign.whatsapp_group_link,
+          payment_instructions: campaign.payment_instructions,
+          reminder_email_text: campaign.reminder_email_text,
+          email_footer_text: campaign.email_footer_text,
+          logo_image_url: campaign.logo_image_url,
+          banner_image_url: campaign.banner_image_url,
+        }
+      )
+      if (result.success) {
+        alert(`Payment reminder sent to ${reg.email}`)
+      } else {
+        alert(`Failed to send reminder to ${reg.email}`)
+      }
+    } catch (error) {
+      console.error("Error sending reminder:", error)
+      alert("Failed to send reminder")
     }
   }
 
@@ -314,6 +354,13 @@ export default function CampaignRegistrationsPage({ params }: { params: Promise<
                             </button>
                           )}
                           <button
+                            onClick={() => handleSendReminder(reg)}
+                            className="p-1 text-amber-600 hover:text-amber-800"
+                            title="Send Payment Reminder"
+                          >
+                            <Mail className="h-5 w-5" />
+                          </button>
+                          <button
                             onClick={() => setSelectedRegistration(reg)}
                             className="p-1 text-blue-600 hover:text-blue-800"
                             title="View Details"
@@ -443,6 +490,16 @@ export default function CampaignRegistrationsPage({ params }: { params: Promise<
                     Approve
                   </button>
                 )}
+                <button
+                  onClick={() => {
+                    handleSendReminder(selectedRegistration)
+                    setSelectedRegistration(null)
+                  }}
+                  className="flex items-center px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600"
+                >
+                  <Mail className="h-4 w-4 mr-2" />
+                  Send Reminder
+                </button>
                 <button
                   onClick={() => setSelectedRegistration(null)}
                   className="px-4 py-2 border rounded hover:bg-gray-50"
