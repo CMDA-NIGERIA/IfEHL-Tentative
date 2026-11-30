@@ -8,6 +8,7 @@ import {
   Calendar,
   Users,
   Mail,
+  Award,
   LogOut,
   Menu,
   X,
@@ -47,6 +48,7 @@ export default function AdminLayout({
     { name: "Dashboard", href: "/admin", icon: Home },
     { name: "Campaigns", href: "/admin/campaigns", icon: Calendar },
     { name: "Registrations", href: "/admin/full-details", icon: Users },
+    { name: "Certificates", href: "/admin/certificates", icon: Award },
     { name: "Email Settings", href: "/admin/email-settings", icon: Mail },
   ]
 

@@ -177,8 +177,35 @@ const migrations = [
   // 9. Admin user (password: admin123)
   `INSERT INTO admin_users (email, password_hash) VALUES ('admin@cmdanigeria.org', '$2a$10$YQ8GvJxHdHpHvCWmhPzCHOJhZpCOhjqS3qgVChHRXXI5Ymj3eXGCy') ON CONFLICT (email) DO NOTHING`,
 
-  // 10. Default campaign
-  `INSERT INTO campaigns (slug, title, subtitle, description, start_date, end_date, location, registration_fee, status, is_registration_open, contact_phone, contact_email) VALUES ('ifehl-2026', 'IfEHL 2026', 'Building the next generation of Christian healthcare leaders', 'Institute for Excellence In Healthcare and Leadership - 2026 Cohort', '2026-06-07', '2026-06-14', 'Wholeness House, Gwagalada, Abuja', 50000, 'published', true, '08091533339', 'ifehl@cmdanigeria.org') ON CONFLICT (slug) DO NOTHING`
+  // 10. Certificate system
+  `CREATE TABLE IF NOT EXISTS certificate_templates (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    blob_url TEXT NOT NULL,
+    file_name VARCHAR(255),
+    uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS certificate_recipients (
+    id SERIAL PRIMARY KEY,
+    full_name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    template_id INTEGER REFERENCES certificate_templates(id) ON DELETE SET NULL,
+    certificate_sent BOOLEAN DEFAULT FALSE,
+    sent_at TIMESTAMP WITH TIME ZONE,
+    error_message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_cert_recipients_sent ON certificate_recipients(certificate_sent)`,
+  `CREATE INDEX IF NOT EXISTS idx_cert_recipients_email ON certificate_recipients(email)`,
+  `CREATE TABLE IF NOT EXISTS certificate_settings (
+    id SERIAL PRIMARY KEY,
+    email_subject VARCHAR(255) DEFAULT 'Your IfEHL Certificate of Participation',
+    email_message TEXT DEFAULT 'Dear {{name}},\n\nCongratulations on successfully completing the IfEHL Basic Course!\n\nPlease find your personalised Certificate of Participation attached to this email.\n\nWe commend your commitment to excellence in healthcare leadership and look forward to seeing the impact you will make.\n\nBest regards,\nIfEHL Team',
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `INSERT INTO certificate_settings (id, email_subject, email_message)
+   VALUES (1, 'Your IfEHL Certificate of Participation', 'Dear {{name}},\n\nCongratulations on successfully completing the IfEHL Basic Course!\n\nPlease find your personalised Certificate of Participation attached to this email.\n\nWe commend your commitment to excellence in healthcare leadership and look forward to seeing the impact you will make.\n\nBest regards,\nIfEHL Team')
+   ON CONFLICT (id) DO NOTHING`
 ]
 
 async function runMigrations() {
