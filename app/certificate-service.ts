@@ -254,7 +254,6 @@ export async function uploadCertificateRecipients(formData: FormData) {
     const sql = neon(process.env.DATABASE_URL!);
     const template = await getCertificateTemplate();
 
-    let inserted = 0;
     for (const row of rows) {
       const existing = await sql`
         SELECT id FROM certificate_recipients WHERE certificate_number = ${row.certificate_number} LIMIT 1
@@ -265,7 +264,10 @@ export async function uploadCertificateRecipients(formData: FormData) {
           message: `Certificate number ${row.certificate_number} already exists`,
         };
       }
+    }
 
+    let inserted = 0;
+    for (const row of rows) {
       await sql`
         INSERT INTO certificate_recipients (full_name, email, certificate_number, template_id)
         VALUES (${row.full_name}, ${row.email}, ${row.certificate_number}, ${template?.id ?? null})
