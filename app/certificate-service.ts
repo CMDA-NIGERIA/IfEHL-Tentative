@@ -10,15 +10,19 @@ import * as XLSX from 'xlsx';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// Name placeholder area on the certificate template (A4 landscape 841.89 x 595.28)
+// Personalization areas on the certificate template (A4 landscape 841.89 x 595.28)
 const NAME_AREA = { x: 110, y: 290, width: 390, height: 48, fontSize: 42, baselineY: 300 };
+// Sample certificate number "IBC260401" measures 57x12 at x=722, baseline y=29.
+const NUMBER_AREA = { x: 722, y: 29, width: 57, height: 12, fontSize: 11.04, baselineY: 28.92 };
 
 /**
  * Generate a personalized certificate PDF from the template.
- * templateBytes: raw bytes of the certificate template PDF
- * fullName: participant name to place on the certificate
  */
-export async function generateCertificatePdf(templateBytes: Uint8Array, fullName: string): Promise<Uint8Array> {
+export async function generateCertificatePdf(
+  templateBytes: Uint8Array,
+  fullName: string,
+  certificateNumber?: string
+): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.load(templateBytes);
   pdfDoc.registerFontkit(fontkit);
 
@@ -49,6 +53,27 @@ export async function generateCertificatePdf(templateBytes: Uint8Array, fullName
     color: rgb(0, 0, 0),
   });
 
+  // Cover the sample certificate number and draw the participant's unique number.
+  const numberText = (certificateNumber || '').trim();
+  if (numberText) {
+    page.drawRectangle({
+      x: NUMBER_AREA.x - 18,
+      y: NUMBER_AREA.y - 12,
+      width: NUMBER_AREA.width + 40,
+      height: NUMBER_AREA.height + 24,
+      color: rgb(1, 1, 1),
+    });
+
+    const numberWidth = palatinoItalic.widthOfTextAtSize(numberText, NUMBER_AREA.fontSize);
+    page.drawText(numberText, {
+      x: Math.max(NUMBER_AREA.x - 18, NUMBER_AREA.x + NUMBER_AREA.width - numberWidth),
+      y: NUMBER_AREA.baselineY,
+      size: NUMBER_AREA.fontSize,
+      font: palatinoItalic,
+      color: rgb(0, 0, 0),
+    });
+  }
+
   return pdfDoc.save();
 }
 
@@ -58,6 +83,12 @@ async function loadFontBytes(): Promise<Uint8Array> {
   const path = await import('path');
   const fontPath = path.join(process.cwd(), 'public', 'fonts', 'palai.ttf');
   return new Uint8Array(fs.readFileSync(fontPath));
+}
+
+function certificateFileName(fullName: string, certificateNumber?: string): string {
+  const safeName = fullName.replace(/[^a-zA-Z0-9]/g, '-');
+  const safeNumber = (certificateNumber || '').replace(/[^a-zA-Z0-9]/g, '-');
+  return `IfEHL-Certificate-${safeName}${safeNumber ? `-${safeNumber}` : ''}.pdf`;
 }
 
 /**
@@ -114,10 +145,14 @@ async function downloadTemplate(blobUrl: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-type RecipientRow = { full_name: string; email: string };
+type RecipientRow = { full_name: string; email: string; certificate_number: string };
 
 function normalizeHeader(header: string): string {
-  return header.trim().toLowerCase().replace(/[\s_-]+/g, '_');
+  return header
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
 }
 
 function findColumn(headers: string[], names: string[]): string | undefined {
@@ -130,15 +165,29 @@ function normalizeRecipientRows(rawRows: Array<Record<string, unknown>>): Recipi
   const headers = Object.keys(rawRows[0]);
   const nameColumn = findColumn(headers, ['full_name', 'fullname', 'name', 'participant_name']);
   const emailColumn = findColumn(headers, ['email', 'email_address', 'emailaddress']);
+  const numberColumn = findColumn(headers, [
+    'certificate_number',
+    'certificatenumber',
+    'certificate_no',
+    'cert_no',
+    'cert_number',
+    'number',
+  ]);
 
-  if (!nameColumn || !emailColumn) return [];
+  if (!nameColumn || !emailColumn || !numberColumn) return [];
 
   return rawRows
     .map((row) => ({
       full_name: String(row[nameColumn] ?? '').trim(),
       email: String(row[emailColumn] ?? '').trim().toLowerCase(),
+      certificate_number: String(row[numberColumn] ?? '').trim(),
     }))
-    .filter((row) => row.full_name && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email));
+    .filter(
+      (row) =>
+        row.full_name &&
+        row.certificate_number &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)
+    );
 }
 
 async function parseRecipientFile(file: File): Promise<RecipientRow[]> {
@@ -174,7 +223,7 @@ async function parseRecipientFile(file: File): Promise<RecipientRow[]> {
 }
 
 /**
- * Upload a CSV/Excel participant list. Expects full_name and email columns.
+ * Upload a CSV/Excel participant list. Expects full_name, email and certificate_number columns.
  */
 export async function uploadCertificateRecipients(formData: FormData) {
   try {
@@ -185,7 +234,20 @@ export async function uploadCertificateRecipients(formData: FormData) {
     if (rows.length === 0) {
       return {
         success: false,
-        message: 'No valid recipients found. Use full_name and email columns.',
+        message: 'No valid recipients found. Use full_name, email and certificate_number columns.',
+      };
+    }
+
+    const seenNumbers = new Set<string>();
+    const duplicates: string[] = [];
+    for (const row of rows) {
+      if (seenNumbers.has(row.certificate_number)) duplicates.push(row.certificate_number);
+      else seenNumbers.add(row.certificate_number);
+    }
+    if (duplicates.length > 0) {
+      return {
+        success: false,
+        message: `Duplicate certificate numbers: ${duplicates.slice(0, 5).join(', ')}`,
       };
     }
 
@@ -194,9 +256,19 @@ export async function uploadCertificateRecipients(formData: FormData) {
 
     let inserted = 0;
     for (const row of rows) {
+      const existing = await sql`
+        SELECT id FROM certificate_recipients WHERE certificate_number = ${row.certificate_number} LIMIT 1
+      `;
+      if (existing.length > 0) {
+        return {
+          success: false,
+          message: `Certificate number ${row.certificate_number} already exists`,
+        };
+      }
+
       await sql`
-        INSERT INTO certificate_recipients (full_name, email, template_id)
-        VALUES (${row.full_name}, ${row.email}, ${template?.id ?? null})
+        INSERT INTO certificate_recipients (full_name, email, certificate_number, template_id)
+        VALUES (${row.full_name}, ${row.email}, ${row.certificate_number}, ${template?.id ?? null})
       `;
       inserted++;
     }
@@ -215,7 +287,7 @@ export async function getCertificateRecipients() {
   try {
     const sql = neon(process.env.DATABASE_URL!);
     const result = await sql`
-      SELECT id, full_name, email, certificate_sent, sent_at, error_message, created_at
+      SELECT id, full_name, email, certificate_number, certificate_sent, sent_at, error_message, created_at
       FROM certificate_recipients
       ORDER BY id DESC
     `;
@@ -293,7 +365,7 @@ export async function sendCertificateEmail(recipientId: number) {
     const sql = neon(process.env.DATABASE_URL!);
 
     const recipients = await sql`
-      SELECT id, full_name, email, certificate_sent FROM certificate_recipients WHERE id = ${recipientId}
+      SELECT id, full_name, email, certificate_number, certificate_sent FROM certificate_recipients WHERE id = ${recipientId}
     `;
     const recipient = recipients[0];
     if (!recipient) return { success: false, message: 'Recipient not found' };
@@ -305,7 +377,7 @@ export async function sendCertificateEmail(recipientId: number) {
 
     const settings = await getCertificateSettings();
     const templateBytes = await downloadTemplate(template.blob_url);
-    const pdfBytes = await generateCertificatePdf(templateBytes, recipient.full_name);
+    const pdfBytes = await generateCertificatePdf(templateBytes, recipient.full_name, recipient.certificate_number);
 
     const firstName = recipient.full_name.split(' ')[0];
     const personalMessage = (settings.email_message || '').replace(/\{\{name\}\}/g, firstName);
@@ -313,7 +385,7 @@ export async function sendCertificateEmail(recipientId: number) {
 
     // Resend attachment format: base64 content
     const base64 = Buffer.from(pdfBytes).toString('base64');
-    const fileName = `IfEHL-Certificate-${recipient.full_name.replace(/[^a-zA-Z0-9]/g, '-')}.pdf`;
+    const fileName = certificateFileName(recipient.full_name, recipient.certificate_number);
 
     const result = await resend.emails.send({
       from: `IfEHL <${process.env.RESEND_FROM_EMAIL}>`,
@@ -370,18 +442,19 @@ export async function sendAllCertificates() {
 export async function downloadCertificate(recipientId: number) {
   try {
     const sql = neon(process.env.DATABASE_URL!);
-    const recipient = (await sql`SELECT full_name FROM certificate_recipients WHERE id = ${recipientId}`)[0];
+    const recipient = (
+      await sql`SELECT full_name, certificate_number FROM certificate_recipients WHERE id = ${recipientId}`
+    )[0];
     if (!recipient) return null;
 
     const template = await getCertificateTemplate();
     if (!template) return null;
 
     const templateBytes = await downloadTemplate(template.blob_url);
-    const pdfBytes = await generateCertificatePdf(templateBytes, recipient.full_name);
-    const safeName = recipient.full_name.replace(/[^a-zA-Z0-9]/g, '-');
+    const pdfBytes = await generateCertificatePdf(templateBytes, recipient.full_name, recipient.certificate_number);
 
     return {
-      fileName: `IfEHL-Certificate-${safeName}.pdf`,
+      fileName: certificateFileName(recipient.full_name, recipient.certificate_number),
       base64: Buffer.from(pdfBytes).toString('base64'),
     };
   } catch (error) {

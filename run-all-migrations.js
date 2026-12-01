@@ -189,14 +189,19 @@ const migrations = [
     id SERIAL PRIMARY KEY,
     full_name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL,
+    certificate_number VARCHAR(100),
     template_id INTEGER REFERENCES certificate_templates(id) ON DELETE SET NULL,
     certificate_sent BOOLEAN DEFAULT FALSE,
     sent_at TIMESTAMP WITH TIME ZONE,
     error_message TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
   )`,
+  `ALTER TABLE certificate_recipients ADD COLUMN IF NOT EXISTS certificate_number VARCHAR(100)`,
   `CREATE INDEX IF NOT EXISTS idx_cert_recipients_sent ON certificate_recipients(certificate_sent)`,
   `CREATE INDEX IF NOT EXISTS idx_cert_recipients_email ON certificate_recipients(email)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_cert_recipients_certificate_number
+    ON certificate_recipients(certificate_number)
+    WHERE certificate_number IS NOT NULL`,
   `CREATE TABLE IF NOT EXISTS certificate_settings (
     id SERIAL PRIMARY KEY,
     email_subject VARCHAR(255) DEFAULT 'Your IfEHL Certificate of Participation',
