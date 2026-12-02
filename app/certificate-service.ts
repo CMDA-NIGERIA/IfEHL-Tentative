@@ -78,11 +78,9 @@ export async function generateCertificatePdf(
 }
 
 async function loadFontBytes(): Promise<Uint8Array> {
-  // Font stored in public/fonts/palai.ttf — read from filesystem (works in Vercel serverless)
-  const fs = await import('fs');
-  const path = await import('path');
-  const fontPath = path.join(process.cwd(), 'public', 'fonts', 'palai.ttf');
-  return new Uint8Array(fs.readFileSync(fontPath));
+  // Embedded base64 font: public/ files are not bundled into Vercel serverless functions.
+  const { PALATINO_ITALIC_BASE64 } = await import('./certificate-font');
+  return Buffer.from(PALATINO_ITALIC_BASE64, 'base64');
 }
 
 function certificateFileName(fullName: string, certificateNumber?: string): string {
