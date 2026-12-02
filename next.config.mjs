@@ -3,6 +3,8 @@ const nextConfig = {
   experimental: {
     serverActions: {
       allowedOrigins: ["localhost:3000"],
+      // Certificate templates and participant spreadsheets can exceed the 1 MB default
+      bodySizeLimit: "10mb",
     }
   },
   // Ensure we're using stable Node.js runtime

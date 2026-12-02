@@ -224,11 +224,14 @@ async function parseRecipientFile(file: File): Promise<RecipientRow[]> {
 
 /**
  * Upload a CSV/Excel participant list. Expects full_name, email and certificate_number columns.
+ * When replaceExisting is set, current recipients are removed only after the new file
+ * has been parsed and validated, so a bad file cannot wipe the list.
  */
 export async function uploadCertificateRecipients(formData: FormData) {
   try {
     const file = formData.get('recipients') as File;
     if (!file || file.size === 0) return { success: false, message: 'No file uploaded' };
+    const replaceExisting = formData.get('replaceExisting') === 'true';
 
     const rows = await parseRecipientFile(file);
     if (rows.length === 0) {
@@ -254,16 +257,20 @@ export async function uploadCertificateRecipients(formData: FormData) {
     const sql = neon(process.env.DATABASE_URL!);
     const template = await getCertificateTemplate();
 
-    for (const row of rows) {
-      const existing = await sql`
-        SELECT id FROM certificate_recipients WHERE certificate_number = ${row.certificate_number} LIMIT 1
-      `;
-      if (existing.length > 0) {
-        return {
-          success: false,
-          message: `Certificate number ${row.certificate_number} already exists`,
-        };
+    if (!replaceExisting) {
+      for (const row of rows) {
+        const existing = await sql`
+          SELECT id FROM certificate_recipients WHERE certificate_number = ${row.certificate_number} LIMIT 1
+        `;
+        if (existing.length > 0) {
+          return {
+            success: false,
+            message: `Certificate number ${row.certificate_number} already exists`,
+          };
+        }
       }
+    } else {
+      await sql`DELETE FROM certificate_recipients`;
     }
 
     let inserted = 0;

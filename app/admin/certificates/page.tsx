@@ -20,7 +20,6 @@ import {
 } from "lucide-react"
 import { toast } from "@/components/ui/use-toast"
 import {
-  clearCertificateRecipients,
   deleteCertificateRecipient,
   downloadCertificate,
   getCertificateRecipients,
@@ -193,13 +192,9 @@ export default function CertificatesPage() {
 
     setIsUploadingRecipients(true)
     try {
-      if (replaceExisting) {
-        const cleared = await clearCertificateRecipients()
-        if (!cleared.success) throw new Error("Could not clear existing recipients")
-      }
-
       const formData = new FormData()
       formData.append("recipients", recipientFile)
+      formData.append("replaceExisting", replaceExisting ? "true" : "false")
       const result = await uploadCertificateRecipients(formData)
       if (result.success) {
         toast({ title: "Recipients Added", description: result.message })
