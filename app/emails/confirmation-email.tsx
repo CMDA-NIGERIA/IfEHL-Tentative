@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { EMAIL_FOOTER_IMAGE, EMAIL_HEADER_IMAGE, emailImageStyle } from './branding';
 
 interface ConfirmationEmailProps {
   firstName: string;
@@ -52,6 +53,12 @@ export const ConfirmationEmail: React.FC<ConfirmationEmailProps> = ({
     backgroundColor: '#f9fafb',
     padding: '20px'
   }}>
+    <img
+      src={EMAIL_HEADER_IMAGE}
+      alt="IfEHL"
+      width={600}
+      style={{ ...emailImageStyle, marginBottom: '16px' }}
+    />
     {/* Header */}
     <div style={{ 
       backgroundColor: '#7c3aed', 
@@ -346,5 +353,11 @@ export const ConfirmationEmail: React.FC<ConfirmationEmailProps> = ({
         This email was sent to {email} regarding your {campaignTitle} registration.
       </p>
     </div>
+    <img
+      src={EMAIL_FOOTER_IMAGE}
+      alt="IfEHL"
+      width={600}
+      style={{ ...emailImageStyle, marginTop: '16px' }}
+    />
   </div>
 );

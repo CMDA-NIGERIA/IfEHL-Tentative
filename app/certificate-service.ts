@@ -6,6 +6,7 @@ import { put } from '@vercel/blob';
 import { neon } from '@neondatabase/serverless';
 import { Resend } from 'resend';
 import { parseRecipientFile } from './certificate-parse';
+import { emailFooterHtml, emailHeaderHtml } from './emails/branding';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -86,6 +87,38 @@ function certificateFileName(fullName: string, certificateNumber?: string): stri
   const safeName = fullName.replace(/[^a-zA-Z0-9]/g, '-');
   const safeNumber = (certificateNumber || '').replace(/[^a-zA-Z0-9]/g, '-');
   return `IfEHL-Certificate-${safeName}${safeNumber ? `-${safeNumber}` : ''}.pdf`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Wrap the configured certificate message in the shared header/footer branding.
+ * The message is plain text, so paragraphs are split on blank lines.
+ */
+function buildCertificateEmailHtml(message: string): string {
+  const paragraphs = message
+    .split(/\n{2,}/)
+    .map((block) => escapeHtml(block).replace(/\n/g, '<br />'))
+    .filter(Boolean)
+    .map((block) => `<p style="margin:0 0 16px 0;">${block}</p>`)
+    .join('');
+
+  return `
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#333;">
+  ${emailHeaderHtml}
+  <div style="background-color:#ffffff;padding:30px;border:1px solid #e1e1e1;border-radius:0 0 8px 8px;">
+    ${paragraphs}
+    <p style="margin:0;font-weight:bold;">IfEHL Team</p>
+  </div>
+  ${emailFooterHtml}
+</div>`.trim();
 }
 
 /**
@@ -321,6 +354,7 @@ export async function sendCertificateEmail(recipientId: number) {
       to: [recipient.email],
       subject,
       text: personalMessage,
+      html: buildCertificateEmailHtml(personalMessage),
       attachments: [{ filename: fileName, content: base64, contentType: 'application/pdf' }],
     });
 

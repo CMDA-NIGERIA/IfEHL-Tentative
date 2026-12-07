@@ -34,6 +34,7 @@ VALUES
     'Default Confirmation Email',
     'Registration Confirmation - {{campaignTitle}}',
     '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9fafb; padding: 20px;">
+  <img src="https://ifehl.cmdanigeria.org/Email%20Header%20and%20footer/Header.png" alt="IfEHL" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-bottom:16px;" />
   <div style="background-color: #7c3aed; color: white; padding: 30px 20px; text-align: center; border-radius: 8px 8px 0 0;">
     <img src="{{logoUrl}}" alt="IFEHL Logo" style="height: 60px; width: auto; margin: 0 auto 15px auto; display: block;" />
     <h1 style="margin: 0; font-size: 28px;">{{campaignTitle}}</h1>
@@ -95,6 +96,7 @@ VALUES
     <p>Institute for Excellence in Healthcare and Leadership</p>
     <p>This email was sent to {{email}} regarding your {{campaignTitle}} registration.</p>
   </div>
+  <img src="https://ifehl.cmdanigeria.org/Email%20Header%20and%20footer/Footer.png" alt="IfEHL" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:16px;" />
 </div>',
     'Dear {{firstName}},
 
@@ -117,6 +119,7 @@ IFEHL Team'
     'Default Approval Email',
     'Registration Approved - {{campaignTitle}}',
     '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
+  <img src="https://ifehl.cmdanigeria.org/Email%20Header%20and%20footer/Header.png" alt="IfEHL" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-bottom:16px;" />
   <div style="background-color: #6633cc; padding: 30px 20px; border-radius: 8px 8px 0 0; text-align: center;">
     <h1 style="color: white; margin: 0; font-size: 24px;">Registration Approved</h1>
     <p style="color: white; opacity: 0.9; margin: 10px 0 0 0; font-size: 16px;">{{campaignTitle}}</p>
@@ -140,6 +143,7 @@ IFEHL Team'
     <p>Best regards,<br /><strong>IfEHL Team</strong></p>
   </div>
   <div style="text-align: center; margin: 20px 0; color: #666; font-size: 12px;">© {{currentYear}} IfEHL. All rights reserved.</div>
+  <img src="https://ifehl.cmdanigeria.org/Email%20Header%20and%20footer/Footer.png" alt="IfEHL" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:16px;" />
 </div>',
     'Dear {{firstName}},
 
@@ -158,6 +162,7 @@ IfEHL Team'
     'Default Reminder Email',
     'Payment Reminder - {{campaignTitle}}',
     '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9fafb; padding: 20px;">
+  <img src="https://ifehl.cmdanigeria.org/Email%20Header%20and%20footer/Header.png" alt="IfEHL" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-bottom:16px;" />
   <div style="background-color: #f59e0b; color: white; padding: 30px 20px; text-align: center; border-radius: 8px 8px 0 0;">
     <img src="{{logoUrl}}" alt="IFEHL Logo" style="height: 60px; width: auto; margin: 0 auto 15px auto; display: block;" />
     <h1 style="color: white; margin: 0; font-size: 28px;">Payment Reminder - {{campaignTitle}}</h1>
@@ -190,6 +195,7 @@ IfEHL Team'
     <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; margin-top: 30px; text-align: center;"><p>Best regards,<br /><strong>IFEHL Team</strong></p></div>
   </div>
   <div style="text-align: center; padding: 20px; color: #6b7280; font-size: 12px;"><p>© {{currentYear}} IfEHL. All rights reserved.</p></div>
+  <img src="https://ifehl.cmdanigeria.org/Email%20Header%20and%20footer/Footer.png" alt="IfEHL" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin-top:16px;" />
 </div>',
     'Dear {{firstName}},
 

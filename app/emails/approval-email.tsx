@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { EMAIL_FOOTER_IMAGE, EMAIL_HEADER_IMAGE, emailImageStyle } from './branding';
 
 interface ApprovalEmailProps {
   firstName: string;
@@ -32,6 +33,12 @@ export const ApprovalEmail: React.FC<ApprovalEmailProps> = ({
     margin: '0 auto',
     padding: '20px',
   }}>
+    <img
+      src={EMAIL_HEADER_IMAGE}
+      alt="IfEHL"
+      width={600}
+      style={{ ...emailImageStyle, marginBottom: '16px' }}
+    />
     <div style={{
       backgroundColor: '#6633cc',
       padding: '30px 20px',
@@ -138,5 +145,11 @@ export const ApprovalEmail: React.FC<ApprovalEmailProps> = ({
     <div style={{ textAlign: 'center' as const, margin: '20px 0', color: '#666', fontSize: '12px' }}>
       © {new Date().getFullYear()} IfEHL. All rights reserved.
     </div>
+    <img
+      src={EMAIL_FOOTER_IMAGE}
+      alt="IfEHL"
+      width={600}
+      style={{ ...emailImageStyle, marginTop: '16px' }}
+    />
   </div>
 );
