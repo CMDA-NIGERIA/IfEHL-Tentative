@@ -204,11 +204,21 @@ export default function CertificatesPage() {
         if (input) input.value = ""
         await loadData()
       } else {
-        toast({ title: "Upload Failed", description: result.message, variant: "destructive" })
+        toast({
+          title: "Upload Failed",
+          description: result.message,
+          variant: "destructive",
+          duration: 20000,
+        })
       }
     } catch (error) {
       console.error("Recipient upload error:", error)
-      toast({ title: "Upload Failed", description: "Could not upload recipients", variant: "destructive" })
+      toast({
+        title: "Upload Failed",
+        description: error instanceof Error ? error.message : "Could not upload recipients",
+        variant: "destructive",
+        duration: 20000,
+      })
     } finally {
       setIsUploadingRecipients(false)
     }

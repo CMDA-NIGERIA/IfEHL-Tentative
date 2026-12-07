@@ -5,8 +5,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { put } from '@vercel/blob';
 import { neon } from '@neondatabase/serverless';
 import { Resend } from 'resend';
-import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import { parseRecipientFile } from './certificate-parse';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -141,83 +140,6 @@ async function downloadTemplate(blobUrl: string): Promise<Uint8Array> {
   const response = await fetch(blobUrl);
   if (!response.ok) throw new Error('Failed to download certificate template');
   return new Uint8Array(await response.arrayBuffer());
-}
-
-type RecipientRow = { full_name: string; email: string; certificate_number: string };
-
-function normalizeHeader(header: string): string {
-  return header
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function findColumn(headers: string[], names: string[]): string | undefined {
-  return headers.find((header) => names.includes(header));
-}
-
-function normalizeRecipientRows(rawRows: Array<Record<string, unknown>>): RecipientRow[] {
-  if (rawRows.length === 0) return [];
-
-  const headers = Object.keys(rawRows[0]);
-  const nameColumn = findColumn(headers, ['full_name', 'fullname', 'name', 'participant_name']);
-  const emailColumn = findColumn(headers, ['email', 'email_address', 'emailaddress']);
-  const numberColumn = findColumn(headers, [
-    'certificate_number',
-    'certificatenumber',
-    'certificate_no',
-    'cert_no',
-    'cert_number',
-    'number',
-  ]);
-
-  if (!nameColumn || !emailColumn || !numberColumn) return [];
-
-  return rawRows
-    .map((row) => ({
-      full_name: String(row[nameColumn] ?? '').trim(),
-      email: String(row[emailColumn] ?? '').trim().toLowerCase(),
-      certificate_number: String(row[numberColumn] ?? '').trim(),
-    }))
-    .filter(
-      (row) =>
-        row.full_name &&
-        row.certificate_number &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)
-    );
-}
-
-async function parseRecipientFile(file: File): Promise<RecipientRow[]> {
-  const fileName = file.name.toLowerCase();
-
-  if (fileName.endsWith('.csv') || fileName.endsWith('.txt')) {
-    const parsed = Papa.parse<Record<string, unknown>>(await file.text(), {
-      header: true,
-      skipEmptyLines: true,
-      transformHeader: normalizeHeader,
-    });
-    return normalizeRecipientRows(parsed.data);
-  }
-
-  if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
-    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
-    if (rows.length < 2) return [];
-
-    const headers = (rows[0] as unknown[]).map((header) => normalizeHeader(String(header ?? '')));
-    const rawRows = rows.slice(1).map((values) => {
-      const row: Record<string, unknown> = {};
-      headers.forEach((header, index) => {
-        if (header) row[header] = values[index];
-      });
-      return row;
-    });
-    return normalizeRecipientRows(rawRows);
-  }
-
-  throw new Error('Unsupported file type');
 }
 
 /**
