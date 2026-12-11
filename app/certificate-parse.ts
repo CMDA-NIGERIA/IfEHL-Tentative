@@ -66,23 +66,40 @@ function rowIsEmpty(values: unknown[]): boolean {
   return values.every((value) => String(value ?? '').trim() === '');
 }
 
+export type ParseOptions = {
+  /**
+   * Regular certificates carry a unique number; CME certificates show a name only.
+   * Defaults to true so the existing certificate flow is unchanged.
+   */
+  requireCertificateNumber?: boolean;
+};
+
 /**
  * Real sheets often have a title or logo row above the headers, so scan the
  * first rows for the one that actually looks like a header row.
  */
-function detectHeaderRow(rows: unknown[][]): { index: number; headers: string[] } | null {
+function detectHeaderRow(
+  rows: unknown[][],
+  options: Required<ParseOptions>
+): { index: number; headers: string[] } | null {
   const limit = Math.min(rows.length, 20);
   for (let i = 0; i < limit; i++) {
     const headers = (rows[i] || []).map((value) => normalizeHeader(String(value ?? '')));
     const { nameColumn, emailColumn, numberColumn } = detectColumns(headers);
-    if (nameColumn && emailColumn && numberColumn) return { index: i, headers };
+    if (nameColumn && emailColumn && (numberColumn || !options.requireCertificateNumber)) {
+      return { index: i, headers };
+    }
   }
   return null;
 }
 
-function buildRecipients(rows: unknown[][], header: { index: number; headers: string[] }): RecipientRow[] {
+function buildRecipients(
+  rows: unknown[][],
+  header: { index: number; headers: string[] },
+  options: Required<ParseOptions>
+): RecipientRow[] {
   const { nameColumn, emailColumn, numberColumn } = detectColumns(header.headers);
-  if (!nameColumn || !emailColumn || !numberColumn) return [];
+  if (!nameColumn || !emailColumn || (options.requireCertificateNumber && !numberColumn)) return [];
 
   const indexOf: Record<string, number> = {};
   header.headers.forEach((h, i) => {
@@ -96,9 +113,11 @@ function buildRecipients(rows: unknown[][], header: { index: number; headers: st
     const row: RecipientRow = {
       full_name: String(values[indexOf[nameColumn]] ?? '').trim(),
       email: String(values[indexOf[emailColumn]] ?? '').trim().toLowerCase(),
-      certificate_number: String(values[indexOf[numberColumn]] ?? '').trim(),
+      certificate_number: numberColumn ? String(values[indexOf[numberColumn]] ?? '').trim() : '',
     };
-    if (row.full_name && row.certificate_number && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
+    // A certificate number is only mandatory when the certificate actually shows one.
+    const numberOk = !options.requireCertificateNumber || !!row.certificate_number;
+    if (row.full_name && numberOk && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
       recipients.push(row);
     }
   }
@@ -115,7 +134,8 @@ function describeRows(rows: unknown[][]): string {
   );
 }
 
-export async function parseRecipientFile(file: File): Promise<RecipientRow[]> {
+export async function parseRecipientFile(file: File, options: ParseOptions = {}): Promise<RecipientRow[]> {
+  const opts: Required<ParseOptions> = { requireCertificateNumber: options.requireCertificateNumber ?? true };
   const fileName = file.name.toLowerCase();
   let rows: unknown[][] = [];
 
@@ -135,20 +155,27 @@ export async function parseRecipientFile(file: File): Promise<RecipientRow[]> {
 
   if (rows.length < 2) throw new Error('The file appears to be empty.');
 
-  const header = detectHeaderRow(rows);
+  const header = detectHeaderRow(rows, opts);
   if (!header) {
     throw new Error(
-      `Could not find the name, email and certificate number columns. ` +
-        `Expected headers such as "name", "email" and "Certificate number". ` +
-        `Found: ${describeRows(rows)}`
+      opts.requireCertificateNumber
+        ? `Could not find the name, email and certificate number columns. ` +
+            `Expected headers such as "name", "email" and "Certificate number". ` +
+            `Found: ${describeRows(rows)}`
+        : `Could not find the name and email columns. ` +
+            `Expected headers such as "name" and "email". ` +
+            `Found: ${describeRows(rows)}`
     );
   }
 
-  const recipients = buildRecipients(rows, header);
+  const recipients = buildRecipients(rows, header, opts);
   if (recipients.length === 0) {
     throw new Error(
-      `Found the columns but no valid rows. Each row needs a name, a valid email address ` +
-        `and a certificate number. First rows: ${describeRows(rows.slice(header.index + 1))}`
+      opts.requireCertificateNumber
+        ? `Found the columns but no valid rows. Each row needs a name, a valid email address ` +
+            `and a certificate number. First rows: ${describeRows(rows.slice(header.index + 1))}`
+        : `Found the columns but no valid rows. Each row needs a name and a valid email address. ` +
+            `First rows: ${describeRows(rows.slice(header.index + 1))}`
     );
   }
   return recipients;

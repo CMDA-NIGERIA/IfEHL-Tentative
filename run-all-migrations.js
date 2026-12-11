@@ -210,6 +210,36 @@ const migrations = [
   )`,
   `INSERT INTO certificate_settings (id, email_subject, email_message)
    VALUES (1, 'Your IfEHL Certificate of Participation', 'Dear {{name}},\n\nCongratulations on successfully completing the IfEHL Basic Course!\n\nPlease find your personalised Certificate of Participation attached to this email.\n\nWe commend your commitment to excellence in healthcare leadership and look forward to seeing the impact you will make.\n\nBest regards,\nIfEHL Team')
+   ON CONFLICT (id) DO NOTHING`,
+
+  // 11. CME certificate system (name only, no certificate number)
+  `CREATE TABLE IF NOT EXISTS cme_certificate_templates (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    blob_url TEXT NOT NULL,
+    file_name VARCHAR(255),
+    uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS cme_certificate_recipients (
+    id SERIAL PRIMARY KEY,
+    full_name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    template_id INTEGER REFERENCES cme_certificate_templates(id) ON DELETE SET NULL,
+    certificate_sent BOOLEAN DEFAULT FALSE,
+    sent_at TIMESTAMP WITH TIME ZONE,
+    error_message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_cme_cert_recipients_sent ON cme_certificate_recipients(certificate_sent)`,
+  `CREATE INDEX IF NOT EXISTS idx_cme_cert_recipients_email ON cme_certificate_recipients(email)`,
+  `CREATE TABLE IF NOT EXISTS cme_certificate_settings (
+    id SERIAL PRIMARY KEY,
+    email_subject VARCHAR(255) DEFAULT 'Your IfEHL CME Certificate',
+    email_message TEXT DEFAULT 'Dear {{name}},\n\nCongratulations on successfully completing the IfEHL CME programme!\n\nPlease find your CME certificate attached to this email.\n\nWe commend your commitment to continuing professional development in healthcare.\n\nBest regards,\nIfEHL Team',
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `INSERT INTO cme_certificate_settings (id, email_subject, email_message)
+   VALUES (1, 'Your IfEHL CME Certificate', 'Dear {{name}},\n\nCongratulations on successfully completing the IfEHL CME programme!\n\nPlease find your CME certificate attached to this email.\n\nWe commend your commitment to continuing professional development in healthcare.\n\nBest regards,\nIfEHL Team')
    ON CONFLICT (id) DO NOTHING`
 ]
 

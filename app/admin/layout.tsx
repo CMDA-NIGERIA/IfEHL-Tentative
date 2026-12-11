@@ -9,6 +9,7 @@ import {
   Users,
   Mail,
   Award,
+  GraduationCap,
   LogOut,
   Menu,
   X,
@@ -49,6 +50,7 @@ export default function AdminLayout({
     { name: "Campaigns", href: "/admin/campaigns", icon: Calendar },
     { name: "Registrations", href: "/admin/full-details", icon: Users },
     { name: "Certificates", href: "/admin/certificates", icon: Award },
+    { name: "CME Certificates", href: "/admin/cme-certificates", icon: GraduationCap },
     { name: "Email Settings", href: "/admin/email-settings", icon: Mail },
   ]
 
